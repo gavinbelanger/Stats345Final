@@ -4,8 +4,15 @@ Sports Web Scraper in R
 Website Ideas: https://sports.yahoo.com/nfl/stats/
 
 Analysis Questions: 
-1. At what age do NFL widerecievers begin to decline?
+1. At what age do NFL wide recievers begin to decline?
 
+2. Does having a highly paid quarterback affect team success?
+
+3. Do running backs perform worse the season after receiving 300+ carries?
+
+4. Does having two elite wide receivers on the same team hurt individual fantasy production?
+
+5. Are divisional games statistically closer than non-divisional games?
 
 To Get Started:
 1.) Before starting any work pull the repo to make sure you are up to date
