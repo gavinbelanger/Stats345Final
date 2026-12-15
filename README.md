@@ -1,7 +1,7 @@
 # Stats345Final
 Sports Web Scraper in R 
 
-Website Ideas: https://sports.yahoo.com/nfl/stats/
+Website Ideas: we will be using ESPN.com for stats and web scraping
 
 Analysis Questions: 
 1. Does a higher number of receiving targets correlate with a lower catch percentage?
