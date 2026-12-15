@@ -13,7 +13,7 @@ Analysis Questions:
 3. Do running backs perform worse the season after receiving 300+ carries?
   Running back, season, carries, yards, touchdowns
 
-4. Does having two elite wide receivers on the same team hurt individual fantasy production?
+4. Does having two elite wide receivers on the same team hurt individual production?
   Wide receiver, team, season, receptions, yards, touchdowns
 
 5. Are divisional games statistically closer than non-divisional games?
