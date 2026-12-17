@@ -5,176 +5,153 @@ date: "2026-12-08"
 output: html_document
 ---
 
-```{r}
-install.packages("rvest")
-install.packages("tidyverse")
+## 1. Set up the season
 
+```{r}
 library(rvest)
-library(tidyverse)
+library(dplyr)
+
+year <- 2025
+url <- paste0(
+  "https://www.espn.com/nfl/stats/player/_/stat/receiving/season/",
+  year, "/seasontype/2"
+)
+```
+
+## 2. Scrape and clean one page
+
+```{r}
+scrape_page <- function(url, year) {
+  page <- read_html(url)
+  tables <- html_elements(page, "table")
+
+  if (length(tables) == 0 &&
+      length(html_elements(page, ".NoDataAvailable__Content")) > 0) {
+    return(tibble())
+  }
+
+  if (length(tables) != 2) {
+    stop("Expected two ESPN tables at ", url)
+  }
+
+  players <- html_table(tables[[1]])
+  stats <- html_table(tables[[2]])
+  rows <- html_elements(tables[[1]], "tbody tr")
+
+  if (nrow(players) != nrow(stats) || nrow(players) != length(rows)) {
+    stop("Player names and stats have different row counts at ", url)
+  }
+
+  names_only <- rows |> html_element(".athleteCell__flag a") |> html_text2()
+  teams <- rows |> html_element(".athleteCell__teamAbbrev") |> html_text2()
+
+  receiving <- bind_cols(players, stats) |>
+    mutate(
+      Name = names_only,
+      Team = teams,
+      Season = year,
+      YDS = as.numeric(gsub(",", "", YDS)),
+      Catch_Percentage = if_else(TGTS > 0, 100 * REC / TGTS, NA_real_)
+    ) |>
+    relocate(Season, RK, Name, Team, POS)
+
+  return(receiving)
+}
+```
+
+## 3. Combine the pages
+
+```{r}
+scrape_season <- function(year) {
+
+  url <- paste0(
+    "https://www.espn.com/nfl/stats/player/_/stat/receiving/season/",
+    year, "/seasontype/2"
+  )
+
+  receiving <- tibble()
+  i <- 1
+
+  repeat {
+
+    page_url <- if (i == 1) url else paste0(url, "/page/", i)
+
+    page_data <- scrape_page(page_url, year)
+
+    receiving <- bind_rows(receiving, page_data)
+
+    print(paste(year, "Page", i))
+
+    if (nrow(page_data) < 50) break
+    if (i >= 25) stop("Check ESPN pagination")
+
+    i <- i + 1
+    Sys.sleep(1)
+  }
+
+  return(receiving)
+}
 ```
 
 ```{r}
-library(httr)
+receiving_all <- tibble()
 
-url <- "https://www.espn.com/nfl/stats/player/_/view/offense/stat/receiving/season/2025/seasontype/2/table/receiving/sort/receivingYards/dir/desc"
+for (year in 2020:2025) {
 
-response <- GET(url)
-status_code(response)
+  season_data <- scrape_season(year)
+
+  receiving_all <- bind_rows(receiving_all, season_data)
+
+}
+```
+
+
+## 4. Check the results
+
+```{r}
+nrow(receiving_all)
+
+receiving_all |>
+  count(Season)
 ```
 
 ```{r}
-page = read_html(url)
+nrow(receiving_all)
+
+receiving_all |>
+  count(Season)
+
+glimpse(receiving_all)
+```
+
+## Clean Data
+
+```{r}
+colSums(is.na(receiving_all))
 ```
 
 ```{r}
-tables = page %>%
-  html_elements("table") %>%
-  html_table()
+receiving_all |>
+  filter(is.na(Catch_Percentage)) |>
+  select(Season, Name, POS, REC, TGTS, Catch_Percentage)
 ```
 
 ```{r}
-length(tables)
-
-tables
+receiving_clean <- receiving_all |>
+  filter(POS %in% c("WR", "TE", "RB"),
+         TGTS > 0)
 ```
 
+```{r}
+nrow(receiving_clean)
 
+colSums(is.na(receiving_clean))
 
+receiving_clean |>
+  count(POS)
+```
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+The dataset contained 14 missing values in catch percentage. Catch percentage is undefined when a player receives zero targets. We restricted our analysis to wide receivers, tight ends, and running backs with at least one target to focus on players involved in the receiving game.
 
 
 

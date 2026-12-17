@@ -13,7 +13,7 @@ Analysis Questions:
 1. Does a higher number of receiving targets correlate with a lower catch percentage?
     Player, season, targets, receptions
     
-2. Do wide receivers average more yards per reception than tight ends?\
+2. Do wide receivers average more yards per reception than tight ends?
     Player, season, position, yards per reception
     
 3. Do players with more 20+ yard receptions score more touchdowns?
