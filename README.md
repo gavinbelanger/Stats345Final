@@ -26,7 +26,9 @@ Analysis Questions:
     Player, season, receiving yards, touchdowns
     
 
-To Get Started: 1.) Before starting any work pull the repo to make sure you are up to date git pull origin main
+To Get Started: 
+
+1.) Before starting any work pull the repo to make sure you are up to date git pull origin main
 
 Work on changes in the repo, when finished make sure to follow this workflow to save changes:
 

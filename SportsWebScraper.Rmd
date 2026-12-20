@@ -155,7 +155,117 @@ The dataset contained 14 missing values in catch percentage. Catch percentage is
 
 
 
+================================================================================
 
+Question Analysis
+
+================================================================================
+
+```{r}
+#Graph Setup 
+library(ggplot2)
+
+names(receiving_clean)
+
+#Ensure stat columns are numeric values
+receiving_clean <- receiving_clean |>
+  mutate(across(c(REC, TGTS, AVG, TD, BIG, YAC),
+                ~ as.numeric(gsub(",", "", .x))))
+
+#Verify scraped data is clean 
+colSums(is.na(receiving_clean[, c("REC", "TGTS", "YDS", "AVG", "TD", "BIG", "YAC")]))
+```
+
+1. Does a higher number of receiving targets correlate with a lower catch percentage?
+    Player, season, targets, receptions
+```{r}
+#Filter out any small samples 
+question1 <- receiving_clean |> filter(TGTS >= 20)
+
+#Plot Graph 
+ggplot(question1, aes(x = TGTS, y = Catch_Percentage)) +
+  geom_point(alpha = 0.4, color = "steelblue") + 
+  geom_smooth(method = "lm", color = "red", se = TRUE) +
+  labs(title = "Receiving Targets vs. Catch Percentage",
+       subtitle = "NFL regular seasons 2020=2025, players with 20+ targets",
+       x = "Targets", y = "Catch Percentage (%)") + 
+  theme_minimal()
+
+cor.test(question1$TGTS, question1$Catch_Percentage)
+```
+
+    
+2. Do wide receivers average more yards per reception than tight ends?
+    Player, season, position, yards per reception
+```{r}
+#Filter to include wide recievers and tight ends
+#Where Receptions >= 10 
+question2 <- receiving_clean |>
+  filter(POS %in% c("WR", "TE"), REC >= 10)
+
+ggplot(question2, aes(x = POS, y = AVG, fill = POS)) +
+  geom_boxplot(alpha = 0.7, outlier.alpha = 0.4) +
+  stat_summary(fun = mean, geom = "point", shape = 23, size = 3, fill = "white") + 
+  labs(title = "Yards per Reception: Wide Receivers vs. Tight Ends",
+       subtitle = "Players with 10+ receptions (white diamond = mean)",
+       x = "Position", y = "Yards per Reception") +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+question2 |> group_by(POS) |> summarise(mean_ypr = mean(AVG), n = n())
+t.test(AVG ~ POS, data = question2)
+```
+    
+3. Do players with more 20+ yard receptions score more touchdowns?
+    Player, season, 20+ yard receptions, touchdowns
+```{r}
+ggplot(receiving_clean, aes(x = BIG, y = TD)) +
+  geom_jitter(alpha = 0.4, width = 0.3, height = 0.2, color = "blue") +
+  geom_smooth(method = "lm", color = "red") + 
+  labs(title = "20+ Yard Receptions vs. Receiving Touchdowns", subtitle = "NFL regular seasons 2020-2025",
+  x = "20+ Yard Receptions", y = "Touchdowns") + 
+  theme_minimal()
+  
+cor.test(receiving_clean$BIG, receiving_clean$TD)
+```
+  
+    
+4. Do players with more receptions gain more yards after the catch?
+    Player, season, receptions, yards after catch
+    
+```{r}
+ggplot(receiving_clean, aes(x = REC, y = YAC)) +
+  geom_point(alpha = 0.4, color = "purple") +
+  geom_smooth(method = "lm", color = "red") +
+  labs(title = "Receptions vs. Yards After Catch", 
+       x = "Receptions", y = "Yards After Catch") + 
+  theme_minimal()
+
+cor.test(receiving_clean$REC, receiving_clean$YAC)
+```
+5. Do players with over 1,000 receiving yards average more touchdowns than players with fewer than 1,000 receiving yards?
+    Player, season, receiving yards, touchdowns
+    
+```{r}
+question5 <- receiving_clean |>
+  mutate(Yardage_Group = if_else(YDS >= 1000, "Over 1,000 yards", "Under 1,000 yards"))
+
+question5_summary <- question5 |>
+  group_by(Yardage_Group) |>
+  summarise(Avg_TD = mean(TD), n = n())
+
+question5_summary
+
+ggplot(question5_summary, aes(x = Yardage_Group, y = Avg_TD, fill = Yardage_Group)) +
+  geom_col(width = 0.6) + 
+  geom_text(aes(label = round(Avg_TD, 2)), vjust = -0.5) + 
+  labs(title = "Average Receiving Touchdowns by Yardage Group", 
+       x = NULL, y = "Average Touchdowns") +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+t.test(TD ~ Yardage_Group, data = question5)
+```
 
 
 
